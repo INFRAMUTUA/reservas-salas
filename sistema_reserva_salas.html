@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<title>Sistema de Reserva de Salas</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#eef2f6;
+margin:0;
+padding:30px;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+background:white;
+padding:25px;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+h1{
+text-align:center;
+margin-bottom:20px;
+}
+
+.controls{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-bottom:20px;
+}
+
+select,input,button{
+padding:8px;
+font-size:14px;
+}
+
+button{
+background:#2c3e50;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{
+background:#34495e;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:8px;
+text-align:center;
+}
+
+th{
+background:#2c3e50;
+color:white;
+}
+
+.reservado{
+background:#ffdede;
+}
+
+.excluir{
+background:#c0392b;
+color:white;
+border:none;
+padding:5px;
+cursor:pointer;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Reserva de Salas</h1>
+
+<div class="controls">
+
+<select id="sala">
+
+<option value="1">Sala 1</option>
+<option value="2">Sala 2</option>
+<option value="3">Sala 3</option>
+<option value="4">Sala 4</option>
+<option value="5">Sala 5</option>
+
+</select>
+
+<input id="nome" placeholder="Responsável">
+
+<input type="date" id="data">
+
+<input type="time" id="inicio">
+
+<input type="time" id="fim">
+
+<button onclick="reservar()">Reservar</button>
+
+</div>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Sala</th>
+<th>Data</th>
+<th>Início</th>
+<th>Fim</th>
+<th>Responsável</th>
+<th>Ação</th>
+</tr>
+
+</thead>
+
+<tbody id="agenda"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+let reservas = JSON.parse(localStorage.getItem("agendaSalas")) || [];
+
+function render(){
+
+let tabela = document.getElementById("agenda");
+
+tabela.innerHTML="";
+
+reservas.sort((a,b)=> (a.data+a.inicio).localeCompare(b.data+b.inicio));
+
+reservas.forEach((r,i)=>{
+
+let linha = `
+<tr class="reservado">
+<td>Sala ${r.sala}</td>
+<td>${r.data}</td>
+<td>${r.inicio}</td>
+<td>${r.fim}</td>
+<td>${r.nome}</td>
+<td><button class="excluir" onclick="remover(${i})">Excluir</button></td>
+</tr>
+`;
+
+tabela.innerHTML += linha;
+
+});
+
+}
+
+function conflito(sala,data,inicio,fim){
+
+for(let r of reservas){
+
+if(r.sala === sala && r.data === data){
+
+if(!(fim <= r.inicio || inicio >= r.fim)){
+return true;
+}
+
+}
+
+}
+
+return false;
+
+}
+
+function reservar(){
+
+let sala = document.getElementById("sala").value;
+
+let nome = document.getElementById("nome").value;
+
+let data = document.getElementById("data").value;
+
+let inicio = document.getElementById("inicio").value;
+
+let fim = document.getElementById("fim").value;
+
+if(!nome || !data || !inicio || !fim){
+
+alert("Preencha todos os campos");
+
+return;
+
+}
+
+if(inicio >= fim){
+
+alert("Horário inválido");
+
+return;
+
+}
+
+if(conflito(sala,data,inicio,fim)){
+
+alert("Este horário já está reservado");
+
+return;
+
+}
+
+reservas.push({sala,nome,data,inicio,fim});
+
+localStorage.setItem("agendaSalas",JSON.stringify(reservas));
+
+render();
+
+}
+
+function remover(i){
+
+reservas.splice(i,1);
+
+localStorage.setItem("agendaSalas",JSON.stringify(reservas));
+
+render();
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
